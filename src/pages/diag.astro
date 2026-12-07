@@ -5,6 +5,7 @@ import {
   type ProbeResult,
   type TargetGroup,
   instanceName,
+  publicOrigin,
   reachable,
   runProbes,
 } from '../lib/netProbe';
@@ -21,7 +22,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 
 const started = new Date();
-const results = await runProbes(Astro.url.origin);
+const results = await runProbes(publicOrigin(Astro.request, Astro.url));
 const elapsed = Date.now() - started.getTime();
 
 const groups = Object.keys(GROUP_LABELS) as TargetGroup[];

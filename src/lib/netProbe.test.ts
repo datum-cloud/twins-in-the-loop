@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { probeTargets, reachable, type ProbeResult } from './netProbe';
+import {
+  type ProbeResult,
+  describeError,
+  probeTargets,
+  publicOrigin,
+  reachable,
+} from './netProbe';
 
 describe('probeTargets', () => {
   it('covers the Datum edge, both private paths and the internet', () => {
@@ -52,5 +58,33 @@ describe('reachable', () => {
         http: { ok: false, ms: 1, error: 'TimeoutError' },
       }),
     ).toBe(false);
+  });
+});
+
+describe('describeError', () => {
+  it('prefers string codes and falls back to the name', () => {
+    expect(describeError({ cause: { code: 'ENOTFOUND' } })).toBe('ENOTFOUND');
+    expect(describeError({ code: 'ENETUNREACH' })).toBe('ENETUNREACH');
+    expect(describeError(new DOMException('t', 'TimeoutError'))).toBe(
+      'TimeoutError',
+    );
+  });
+});
+
+describe('publicOrigin', () => {
+  const url = new URL('http://[::1]:4321/diag');
+  it('uses X-Forwarded-Host behind the edge', () => {
+    const request = new Request(url, {
+      headers: { 'x-forwarded-host': 'send-penalty-cht7q.datumproxy.net' },
+    });
+    expect(publicOrigin(request, url)).toBe(
+      'https://send-penalty-cht7q.datumproxy.net',
+    );
+  });
+  it('ignores a malformed header', () => {
+    const request = new Request(url, {
+      headers: { 'x-forwarded-host': 'evil.example/path' },
+    });
+    expect(publicOrigin(request, url)).toBe(url.origin);
   });
 });

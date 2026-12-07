@@ -105,9 +105,22 @@ export function probeTargets(publicOrigin?: string): ProbeTarget[] {
   return targets;
 }
 
-function describeError(error: unknown): string {
-  const e = error as Error & { code?: string; cause?: { code?: string } };
-  return e.cause?.code ?? e.code ?? e.name ?? 'Error';
+/** A readable reason: a system code such as ETIMEDOUT, else the error name. */
+export function describeError(error: unknown): string {
+  const e = error as Error & { code?: unknown; cause?: { code?: unknown } };
+  // DOMExceptions (TimeoutError, AbortError) carry a numeric legacy `code`.
+  if (typeof e.cause?.code === 'string') return e.cause.code;
+  if (typeof e.code === 'string') return e.code;
+  return e.name || 'Error';
+}
+
+/**
+ * The public origin the visitor used. Behind the Datum edge the request URL
+ * carries the instance's own host, so prefer `X-Forwarded-Host`.
+ */
+export function publicOrigin(request: Request, url: URL): string {
+  const host = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  return host && /^[a-z0-9.-]+$/i.test(host) ? `https://${host}` : url.origin;
 }
 
 // dns.lookup has no timeout of its own; a hung resolver would hold the page.
