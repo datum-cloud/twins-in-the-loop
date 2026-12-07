@@ -4,7 +4,7 @@ import type { RehypeExpressiveCodeOptions } from 'rehype-expressive-code';
 
 /**
  * Shared by the `astro-expressive-code` integration (MDX pages) and
- * `renderPostBody()` (Strapi bodies), so both render code blocks identically.
+ * `renderPostBody()` (CMS bodies), so both render code blocks identically.
  */
 export const expressiveCodeOptions: RehypeExpressiveCodeOptions = {
   plugins: [pluginCollapsibleSections(), pluginLineNumbers()],

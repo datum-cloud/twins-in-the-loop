@@ -1,16 +1,16 @@
-/** Primary + fallback drivers used by the Strapi cache. */
-export interface StrapiCacheHandles {
+/** Primary + fallback handles of the CMS cache. */
+export interface CmsCacheHandles {
   invalidate(tag: string): Promise<void>;
   clearFallback(): Promise<void>;
 }
 
 /**
- * Drop every Strapi cache entry this site owns. Primary is expired by tag;
+ * Drop every CMS cache entry this site owns. Primary is expired by tag;
  * fallback is wiped so a later fetch cannot resurrect stale last-known-good
  * copies.
  */
-export async function purgeStrapiCaches(
-  handles: StrapiCacheHandles,
+export async function purgeCmsCaches(
+  handles: CmsCacheHandles,
   tag: string,
 ): Promise<void> {
   const results = await Promise.allSettled([
@@ -23,7 +23,7 @@ export async function purgeStrapiCaches(
   if (failures.length > 0) {
     throw new AggregateError(
       failures.map((failure) => failure.reason),
-      'Failed to purge Strapi cache',
+      'Failed to purge the CMS cache',
     );
   }
 }

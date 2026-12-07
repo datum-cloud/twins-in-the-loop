@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Purge the Strapi cache owned by a running site process.
+ * Purge the CMS cache owned by a running site process.
  *
  * Local cache is in-memory inside `astro dev`, so this script HTTP-POSTs the
  * process rather than constructing a second CacheManager (which would miss).
@@ -32,12 +32,14 @@ function isLocalhost(baseUrl: string): boolean {
 async function main(): Promise<void> {
   const baseUrl = (argValue('--url') ?? DEFAULT_ORIGIN).replace(/\/$/, '');
   const remote = process.argv.includes('--remote');
-  const endpoint = `${baseUrl}/api/strapi-cache`;
-  const secret = process.env.STRAPI_WEBHOOK_SECRET?.trim();
+  const endpoint = `${baseUrl}/api/cms-cache`;
+  const secret = (
+    process.env.PAYLOAD_WEBHOOK_SECRET || process.env.STRAPI_WEBHOOK_SECRET
+  )?.trim();
 
   if (!isLocalhost(baseUrl) && !remote) {
     console.error(
-      `Refusing to POST ${endpoint} without --remote (avoids sending STRAPI_WEBHOOK_SECRET to the wrong host).`,
+      `Refusing to POST ${endpoint} without --remote (avoids sending the webhook secret to the wrong host).`,
     );
     process.exit(1);
   }
@@ -66,7 +68,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  console.log(`Purged Strapi cache at ${endpoint}`);
+  console.log(`Purged the CMS cache at ${endpoint}`);
   console.log(body);
 }
 

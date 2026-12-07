@@ -2,7 +2,7 @@ export interface ResolvePostIo<T extends { id: string }> {
   loadCachedPosts: () => Promise<T[]>;
   /** Bypass the list cache. The list can keep a renamed slug for its full TTL. */
   loadPostBySlug: (slug: string) => Promise<T | null>;
-  /** Return null only when Strapi was unreachable. */
+  /** Return null only when the CMS was unreachable. */
   refreshPosts: () => Promise<T[] | null>;
 }
 
