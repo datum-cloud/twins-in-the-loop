@@ -50,8 +50,14 @@ same name:
 > `payload.datum.net` is on that edge. The CMS's private instance name only
 > resolves inside its own project (`datum-cloud`). Verified on 2026-12-07 from
 > `twins-in-the-loop-gp` in `project-z6vm2`: the public URL times out and the
-> private name does not resolve. Until that changes, a Datum-hosted copy of
-> this site shows no posts; Vercel is unaffected.
+> private name does not resolve. Tracked in
+> [datum-cloud/infra#8794](https://github.com/datum-cloud/infra/issues/8794);
+> cross-project networking is not planned. So any copy that reads Payload must
+> run in project `datum-cloud`, with `PAYLOAD_URL` set to
+> `http://datum-net-payload-default-us-central-1-0.instances.datum.internal:3000`.
+> The Payload preview (`twins-payload-preview`) runs there. Production
+> (`twins-in-the-loop-gp`, `project-z6vm2`) still reads Strapi, and must move to
+> `datum-cloud` before it switches to Payload.
 
 The Secret must already exist in the project. Do not create it with the console
 form for tokens: the form can store hex values wrongly and the instance then
@@ -349,7 +355,10 @@ in two ways:
   image tag `general-purpose-<version>` (for example `general-purpose-1.12.0`).
 - **By hand.** Actions → Deploy Datum Compute → Run workflow.
 
-Production on Vercel is unchanged and still ships from `deploy-vercel.yml`.
+`twins-in-the-loop.com`, `www.` and `datum-compute.` point at this workload
+(the Domain and DNS zone live in `project-z6vm2`). `deploy-vercel.yml` still
+ships a Vercel deployment on each release, but the live domain is served by
+Datum Compute.
 
 It uses `general-purpose` because the unikernel runtime was unstable on
 `project-z6vm2`: in a same-time comparison `general-purpose` answered 20 of 20

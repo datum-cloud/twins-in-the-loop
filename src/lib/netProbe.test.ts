@@ -9,13 +9,14 @@ import {
 } from './netProbe';
 
 describe('probeTargets', () => {
-  it('covers the Datum edge, both private paths and the internet', () => {
+  it('covers the Datum edge, private names in both projects and the internet', () => {
     const groups = new Set(probeTargets().map((t) => t.group));
     expect(groups).toEqual(
       new Set([
         'datum-edge',
-        'internal-same-project',
-        'internal-other-project',
+        'private-self',
+        'private-datum-cloud',
+        'private-z6vm2',
         'outside-datum',
       ]),
     );

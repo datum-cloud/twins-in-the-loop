@@ -68,7 +68,7 @@ The CMS side is configured with `TWINS_WEBHOOK_URL` on the Payload workload (see
 
 **The webhook must fail closed.** No secret means `503`, never "accept anything".
 
-**Datum Compute cannot reach the CMS by its public URL.** Instances cannot call Datum's own public edge (hairpin), and `payload.datum.net` is on that edge. A Datum-hosted copy of this site needs `PAYLOAD_URL` set to the CMS's private instance name, which only resolves inside the CMS's own project. Vercel has no such limit.
+**Datum Compute cannot reach the CMS by its public URL.** Instances cannot call Datum's own public edge (hairpin), and `payload.datum.net` is on that edge. A Datum-hosted copy of this site needs `PAYLOAD_URL` set to the CMS's private instance name, which only resolves inside the CMS's own project (`datum-cloud`), so the workload must run there too ([datum-cloud/infra#8794](https://github.com/datum-cloud/infra/issues/8794)). Vercel has no such limit.
 
 **Covers are fetched by the server, body images by the browser.** `PostCover.src` uses `PAYLOAD_URL` because only `<Image>` (its `/_image` endpoint) and `/og/{slug}.jpg` read it, and both fetch on the server. Body images and `og:image` use `PAYLOAD_PUBLIC_URL`. `image.remotePatterns` (`src/lib/cms/mediaHost.ts`) allows exactly the public CMS and the CMS's private instance name, both limited to `/api/media/file/**`; it is fixed at build time, so a different CMS host needs a code change.
 

@@ -13,8 +13,9 @@ export const PROBE_TIMEOUT_MS = 5000;
 
 export type TargetGroup =
   | 'datum-edge'
-  | 'internal-same-project'
-  | 'internal-other-project'
+  | 'private-self'
+  | 'private-datum-cloud'
+  | 'private-z6vm2'
   | 'outside-datum';
 
 export interface ProbeTarget {
@@ -39,8 +40,10 @@ export interface ProbeResult extends ProbeTarget {
 
 export const GROUP_LABELS: Record<TargetGroup, string> = {
   'datum-edge': "Datum's public edge (from inside Datum)",
-  'internal-same-project': 'Private network, same project',
-  'internal-other-project': 'Private network, another project (datum-cloud)',
+  'private-self': 'Private network, this instance',
+  'private-datum-cloud': 'Private name in project datum-cloud (Payload CMS)',
+  'private-z6vm2':
+    'Private name in project-z6vm2 (twins-in-the-loop production)',
   'outside-datum': 'Outside Datum (internet)',
 };
 
@@ -72,17 +75,17 @@ export function probeTargets(publicOrigin?: string): ProbeTarget[] {
   }
   targets.push(
     {
-      group: 'internal-same-project',
+      group: 'private-self',
       label: 'This instance, by private name',
       url: `http://${self}.instances.datum.internal:4321/robots.txt`,
     },
     {
-      group: 'internal-same-project',
+      group: 'private-z6vm2',
       label: 'twins-in-the-loop-gp, by private name',
       url: 'http://twins-in-the-loop-gp-default-us-central-1-0.instances.datum.internal:4321/robots.txt',
     },
     {
-      group: 'internal-other-project',
+      group: 'private-datum-cloud',
       label: 'Payload CMS, by private name',
       url: 'http://datum-net-payload-default-us-central-1-0.instances.datum.internal:3000/healthz',
     },
