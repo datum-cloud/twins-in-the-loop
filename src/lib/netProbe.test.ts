@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+
+import { probeTargets, reachable, type ProbeResult } from './netProbe';
+
+describe('probeTargets', () => {
+  it('covers the Datum edge, both private paths and the internet', () => {
+    const groups = new Set(probeTargets().map((t) => t.group));
+    expect(groups).toEqual(
+      new Set([
+        'datum-edge',
+        'internal-same-project',
+        'internal-other-project',
+        'outside-datum',
+      ]),
+    );
+  });
+
+  it('adds the own public URL only on a datumproxy.net host', () => {
+    const own = (origin?: string) =>
+      probeTargets(origin).some((t) => t.label.startsWith('This preview'));
+    expect(own('https://send-penalty-cht7q.datumproxy.net')).toBe(true);
+    expect(own('https://evil.example')).toBe(false);
+    expect(own(undefined)).toBe(false);
+  });
+
+  it('uses only http(s) URLs', () => {
+    for (const t of probeTargets('https://x.datumproxy.net')) {
+      expect(['http:', 'https:']).toContain(new URL(t.url).protocol);
+    }
+  });
+});
+
+describe('reachable', () => {
+  const base: Omit<ProbeResult, 'http'> = {
+    group: 'outside-datum',
+    label: 'x',
+    url: 'https://example.com/',
+    dns: { ok: true, ms: 1 },
+    tcp: [],
+  };
+
+  it('counts any HTTP answer, including 401, as reachable', () => {
+    expect(
+      reachable({
+        ...base,
+        http: { ok: true, status: 401, ms: 1 },
+      }),
+    ).toBe(true);
+    expect(
+      reachable({
+        ...base,
+        http: { ok: false, ms: 1, error: 'TimeoutError' },
+      }),
+    ).toBe(false);
+  });
+});
