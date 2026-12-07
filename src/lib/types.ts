@@ -5,7 +5,7 @@ export const CONTENT_TYPES = ['post', 'musing', 'video', 'podcast'] as const;
 export type ContentType = (typeof CONTENT_TYPES)[number];
 
 /**
- * Topics are defined in Strapi, not here. Nothing renders per-topic styling or
+ * Topics are defined in the CMS, not here. Nothing renders per-topic styling or
  * assets, so a new topic needs no code change — unlike `AuthorId` (drives
  * `shadow-*` classes) and `ContentType` (drives icon names), which stay locked.
  */

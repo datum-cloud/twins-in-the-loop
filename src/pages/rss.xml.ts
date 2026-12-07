@@ -1,7 +1,7 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { getSiteSettings } from '../lib/content';
-import { getPublishedPosts } from '../lib/strapi/posts';
+import { getPublishedPosts } from '../lib/cms/posts';
 import { withBase } from '../lib/siteEnv';
 
 export async function GET(context: APIContext) {

@@ -1,11 +1,11 @@
 # Edit content
 
-**Blog posts live in Strapi**, not in this repo. Everything else is still MDX in `src/content/`.
+**Blog posts live in the Payload CMS** (`https://payload.datum.net/admin`, group **Twins in the Loop**), not in this repo. Everything else is still MDX in `src/content/`.
 
 | Content | Where                           | What it drives                                     |
 | ------- | ------------------------------- | -------------------------------------------------- |
-| Posts   | Strapi → **Twins Post**         | Article pages at `/{slug}`, homepage, RSS, sitemap |
-| Topics  | Strapi → **Topic**              | Homepage filter chips                              |
+| Posts   | Payload → **Twins posts**       | Article pages at `/{slug}`, homepage, RSS, sitemap |
+| Topics  | Payload → **Topics**            | Homepage filter chips                              |
 | Pages   | `src/content/pages/*.mdx`       | Static pages. `about.mdx` is `/about`              |
 | Authors | `src/content/authors/*.mdx`     | About cards and article bylines                    |
 | Site    | `src/content/site/settings.mdx` | Homepage SEO, footer, socials, default share image |
@@ -16,7 +16,7 @@ Allowed field values for the MDX collections are enforced in `src/content.config
 
 ## Add a blog post
 
-1. In Strapi, create a **Twins Post** entry.
+1. In Payload, create a **Twins post**.
 2. The **slug** is the URL: `my-post-slug` becomes `https://www.twins-in-the-loop.com/my-post-slug`.
 3. Write the body in a **Rich text** block under `blocks`. Markdown is supported, including fenced code blocks.
 4. Attach a **cover** image and pick one or more **topics**.
@@ -31,15 +31,15 @@ A post with an unrecognised `author` or `type` is **skipped entirely** and will 
 
 ## Add a topic
 
-Create a **Topic** entry in Strapi. That's all — no code change and no redeploy. The filter chips on the homepage are built from the Topic collection, labelled with the topic's `name`, and sorted alphabetically. Assign it to posts from the post's `topics` field.
+Create a **Topic** in Payload. That's all — no code change and no redeploy. The filter chips on the homepage are built from the Topic collection, labelled with the topic's `name`, and sorted alphabetically. Assign it to posts from the post's `topics` field.
 
 A topic with no posts still shows a chip that filters everything out, so delete unused ones.
 
-A cover only renders if Strapi knows its width and height, which it records automatically on upload. Posts without a cover show a solid panel on the homepage instead, and `/og/{slug}.jpg` returns 404 so the share card falls back to `/images/og-news.jpg`. The article page does not show the cover.
+A cover only renders if the CMS knows its width and height, which it records automatically on upload. Posts without a cover show a solid panel on the homepage instead, and `/og/{slug}.jpg` returns 404 so the share card falls back to `/images/og-news.jpg`. The article page does not show the cover.
 
 ### If a published change doesn't appear
 
-The site caches Strapi responses for 24 hours and relies on a webhook to purge that cache on publish. If an edit isn't showing up, check the webhook first, then purge by hand. See [vercel.md](./vercel.md#cache-invalidation-webhook) and [Manual cache purge](./vercel.md#manual-cache-purge).
+The site caches CMS responses for 24 hours and relies on a webhook to purge that cache on publish. If an edit isn't showing up, check the webhook first, then purge by hand. See [vercel.md](./vercel.md#cache-invalidation-webhook) and [Manual cache purge](./vercel.md#manual-cache-purge).
 
 ```yaml
 ---
@@ -66,21 +66,21 @@ Written posts can omit `embedUrl` and `og`. Video and podcast entries should set
 
 ### Post fields
 
-| Field         | Required                                    | Effect                                                                                                                                                                                                              |
-| ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | Yes                                         | Article H1, RSS title, Web Share title. Browser tab unless Strapi `metaTitle` is set. Also `og:title` unless `og.title` is set                                                                                      |
-| `description` | No                                          | RSS and `llms.txt` description, homepage card teaser, and social description unless `og.description` is set. Meta description unless Strapi `metaDescription` is set. Also fills the TL;DR box if `tldr` is omitted |
-| `published`   | Yes                                         | Sort order, card date, article date, RSS `pubDate`. Use `YYYY-MM-DD`                                                                                                                                                |
-| `updated`     | No                                          | Optional last-updated date (`YYYY-MM-DD`)                                                                                                                                                                           |
-| `author`      | Yes                                         | `zac` or `jacob`. Colors, tags, About lookup, author filter                                                                                                                                                         |
-| `type`        | Yes                                         | `post`, `musing`, `video`, or `podcast`. Sets the icon on cards                                                                                                                                                     |
-| `topics`      | Yes                                         | One or more of `ai`, `data-centers`, `infrastructure`, `hardware`. Powers homepage topic chips                                                                                                                      |
-| `featured`    | No                                          | Stored on the post. Homepage shows every published post as a thumbnail card, newest first                                                                                                                           |
-| `draft`       | No                                          | Default `false`. `true` hides the post from production builds. Drafts still show in `npm run dev`                                                                                                                   |
-| `cover`       | No                                          | Homepage card image and podcast episode art. Not shown on the article page. Share image is the framed `/og/{slug}.jpg` unless `og.image` is set. Posts without a cover use `/images/og-news.jpg`                    |
-| `tldr`        | No                                          | Sidebar TL;DR on the article page. Falls back to `description`                                                                                                                                                      |
-| `embedUrl`    | No                                          | Video/podcast URL (`https://…`). Required in practice for `type: video` or `podcast`. Rendered as a player — see [Video and podcast players](#video-and-podcast-players)                                            |
-| SEO fields    | See [SEO and sharing](./seo-and-sharing.md) | Nested `og` (`title`, `description`, `image`, `type`), plus `canonical`, `noindex`, `keywords`                                                                                                                      |
+| Field         | Required                                    | Effect                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`       | Yes                                         | Article H1, RSS title, Web Share title. Browser tab unless the CMS `seo.metaTitle` is set. Also `og:title` unless `og.title` is set                                                                                      |
+| `description` | No                                          | RSS and `llms.txt` description, homepage card teaser, and social description unless `og.description` is set. Meta description unless the CMS `seo.metaDescription` is set. Also fills the TL;DR box if `tldr` is omitted |
+| `published`   | Yes                                         | Sort order, card date, article date, RSS `pubDate`. Use `YYYY-MM-DD`                                                                                                                                                     |
+| `updated`     | No                                          | Optional last-updated date (`YYYY-MM-DD`)                                                                                                                                                                                |
+| `author`      | Yes                                         | `zac` or `jacob`. Colors, tags, About lookup, author filter                                                                                                                                                              |
+| `type`        | Yes                                         | `post`, `musing`, `video`, or `podcast`. Sets the icon on cards                                                                                                                                                          |
+| `topics`      | Yes                                         | One or more of `ai`, `data-centers`, `infrastructure`, `hardware`. Powers homepage topic chips                                                                                                                           |
+| `featured`    | No                                          | Stored on the post. Homepage shows every published post as a thumbnail card, newest first                                                                                                                                |
+| `draft`       | No                                          | Default `false`. `true` hides the post from production builds. Drafts still show in `npm run dev`                                                                                                                        |
+| `cover`       | No                                          | Homepage card image and podcast episode art. Not shown on the article page. Share image is the framed `/og/{slug}.jpg` unless `og.image` is set. Posts without a cover use `/images/og-news.jpg`                         |
+| `tldr`        | No                                          | Sidebar TL;DR on the article page. Falls back to `description`                                                                                                                                                           |
+| `embedUrl`    | No                                          | Video/podcast URL (`https://…`). Required in practice for `type: video` or `podcast`. Rendered as a player — see [Video and podcast players](#video-and-podcast-players)                                                 |
+| SEO fields    | See [SEO and sharing](./seo-and-sharing.md) | Nested `og` (`title`, `description`, `image`, `type`), plus `canonical`, `noindex`, `keywords`                                                                                                                           |
 
 ### Content type icons
 

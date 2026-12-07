@@ -20,7 +20,7 @@ organization namespace), see the `docs/datum-compute.md` on the
 | `datumctl` with the `compute` plugin v0.10.9 or later | `datumctl plugin list`                                         |
 | GitHub CLI (`gh`), logged in                          | `gh auth status`                                               |
 | A Datum project with **Compute access approved**      | `datumctl compute access` says `Status: Active`                |
-| The Strapi Secret in that project                     | `datumctl get secrets -n default` lists `twins-strapi-secrets` |
+| The CMS Secret in that project                        | `datumctl get secrets -n default` lists `twins-strapi-secrets` |
 
 To upgrade the plugin: `datumctl plugin upgrade compute`.
 
@@ -31,17 +31,27 @@ Replace these placeholders throughout:
   `personal-org-86e0525b/project-2h27h`.
 - `<hostname>`: the URL host that the deploy prints.
 
-### The Strapi Secret
+### The CMS Secret
 
-The site reads its content from Strapi at request time. The workload imports the
-Secret `twins-strapi-secrets`, and each key becomes an env var of the same name:
+The site reads its content from the Payload CMS at request time (see
+[cms.md](./cms.md)). The workload imports the Secret `twins-strapi-secrets` (the
+name predates the switch to Payload), and each key becomes an env var of the
+same name:
 
-| Key                     | Required                                  |
-| ----------------------- | ----------------------------------------- |
-| `STRAPI_URL`            | yes                                       |
-| `STRAPI_TOKEN`          | yes                                       |
-| `STRAPI_WEBHOOK_SECRET` | yes, or `/api/strapi-webhook` returns 503 |
-| `STRAPI_ASSETS_URL`     | no                                        |
+| Key                                                   | Required                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------- |
+| `PAYLOAD_API_KEY` (or the older `STRAPI_TOKEN`)       | yes                                                               |
+| `PAYLOAD_WEBHOOK_SECRET` (or `STRAPI_WEBHOOK_SECRET`) | yes, or `/api/payload-webhook` returns 503                        |
+| `PAYLOAD_URL`                                         | yes on Datum Compute: see the warning below                       |
+| `PAYLOAD_PUBLIC_URL`                                  | when `PAYLOAD_URL` is a private name: `https://payload.datum.net` |
+
+> **The CMS is not reachable from this project by its public URL.** A Datum
+> instance cannot call Datum's own public edge (hairpin), and
+> `payload.datum.net` is on that edge. The CMS's private instance name only
+> resolves inside its own project (`datum-cloud`). Verified on 2026-12-07 from
+> `twins-in-the-loop-gp` in `project-z6vm2`: the public URL times out and the
+> private name does not resolve. Until that changes, a Datum-hosted copy of
+> this site shows no posts; Vercel is unaffected.
 
 The Secret must already exist in the project. Do not create it with the console
 form for tokens: the form can store hex values wrongly and the instance then

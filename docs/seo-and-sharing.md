@@ -185,8 +185,8 @@ From `src/content/pages/about.mdx`:
 
 From `src/content/posts/{slug}.mdx`:
 
-- `title` → on-page H1, RSS, and the share sheet. The browser tab uses Strapi `metaTitle` when set, otherwise `title`
-- `description` → RSS, cards, and the TL;DR fallback. The meta description uses Strapi `metaDescription` when set, otherwise `description`
+- `title` → on-page H1, RSS, and the share sheet. The browser tab uses the CMS `seo.metaTitle` when set, otherwise `title`
+- `description` → RSS, cards, and the TL;DR fallback. The meta description uses the CMS `seo.metaDescription` when set, otherwise `description`
 - `og.title` → `og:title` / `twitter:title` when set
 - `og.description` → social description when set
 - Share image: `og.image`, then framed cover `/og/{slug}.jpg`, then `/images/og-news.jpg`

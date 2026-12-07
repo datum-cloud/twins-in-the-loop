@@ -2,6 +2,7 @@ import { lookup } from 'node:dns/promises';
 
 import type { APIRoute } from 'astro';
 
+import { cmsOrigin } from '../../lib/cms/env';
 import { isSiteIndexable } from '../../lib/siteEnv';
 
 export const prerender = false;
@@ -74,16 +75,11 @@ export const GET: APIRoute = async () => {
     return new Response('Not found', { status: 404 });
   }
 
-  const strapi = (process.env.STRAPI_URL ?? '').replace(/\/+$/, '');
-  const hosts = [
-    strapi ? new URL(strapi).hostname : '',
-    'grateful-excitement-dfe9d47bad.media.strapiapp.com',
-    'example.com',
-  ].filter(Boolean);
+  const cms = cmsOrigin();
+  const hosts = [new URL(cms).hostname, 'example.com'].filter(Boolean);
 
   const targets = [
-    strapi && `${strapi}/_health`,
-    'https://grateful-excitement-dfe9d47bad.media.strapiapp.com/',
+    `${cms}/healthz`,
     'https://example.com/',
     'https://1.1.1.1/',
     'https://[2606:4700:4700::1111]/',
@@ -95,11 +91,7 @@ export const GET: APIRoute = async () => {
   ]);
 
   return new Response(
-    JSON.stringify(
-      { node: process.version, strapiConfigured: Boolean(strapi), dns, http },
-      null,
-      2,
-    ),
+    JSON.stringify({ node: process.version, cms, dns, http }, null, 2),
     {
       headers: {
         'content-type': 'application/json',
