@@ -47,7 +47,7 @@ describe('parseFilters', () => {
     });
   });
 
-  // Topics are defined in Strapi, so any slug is passed through; one that
+  // Topics are defined in the CMS, so any slug is passed through; one that
   // matches no post simply filters everything out.
   it('passes an arbitrary topic slug through', () => {
     expect(parseFilters('topic=quantum-brunch')).toEqual({

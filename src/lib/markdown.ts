@@ -9,10 +9,10 @@ import { unified } from 'unified';
 import { expressiveCodeOptions } from './expressiveCodeOptions';
 import { markExternalLinks } from './externalLinks';
 import { transformMarkdownFigures } from './markdownFigure';
-import { resolveMarkdownMediaUrls } from './strapi/media';
+import { resolveMarkdownMediaUrls } from './cms/media';
 
 /**
- * Render a Strapi post body. `render()` from `astro:content` only works on
+ * Render a CMS post body. `render()` from `astro:content` only works on
  * content-layer entries, so CMS bodies need their own pipeline — this mirrors
  * the MDX one in `astro.config.mjs` so code blocks look identical.
  *

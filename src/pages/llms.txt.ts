@@ -3,7 +3,7 @@ import { getSiteSettings } from '../lib/content';
 import { setCdnCacheHeaders } from '../lib/httpCache';
 import { llmsTxt } from '../lib/llmsTxt';
 import { isSiteIndexable, withBase } from '../lib/siteEnv';
-import { getPublishedPosts } from '../lib/strapi/posts';
+import { getPublishedPosts } from '../lib/cms/posts';
 
 export async function GET(context: APIContext) {
   if (!isSiteIndexable()) {

@@ -18,7 +18,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cache:clear": "node scripts/clear-strapi-cache.ts",
+    "cache:clear": "node scripts/clear-cms-cache.ts",
     "prepare": "lefthook install"
   },
   "dependencies": {
@@ -27,10 +27,8 @@
     "@astrojs/node": "^11.1.6",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/vercel": "^11.0.10",
-    "@datum-cloud/strapi-revalidate": "^0.3.0",
     "@expressive-code/plugin-collapsible-sections": "^0.44.2",
     "@expressive-code/plugin-line-numbers": "^0.44.2",
-    "@strapi/client": "^1.6.2",
     "@tailwindcss/vite": "^4.3.3",
     "@vercel/functions": "^3.9.7",
     "astro": "^7.3.1",

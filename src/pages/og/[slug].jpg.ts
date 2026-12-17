@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { composeOgImage } from '../../lib/ogImage';
-import { fetchPostBySlug } from '../../lib/strapi/posts';
+import { fetchPostBySlug } from '../../lib/cms/posts';
 
 export const GET: APIRoute = async ({ params }) => {
   const slug = params.slug;
