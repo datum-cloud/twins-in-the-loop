@@ -9,7 +9,7 @@ import Prose from '../components/ui/Prose.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getAuthors, getSiteSettings } from '../lib/content';
 import { type Embed, parseEmbedUrl } from '../lib/embed';
-import { getPublishedPost } from '../lib/strapi/posts';
+import { getPublishedPost } from '../lib/cms/posts';
 import { setCdnCacheHeaders } from '../lib/httpCache';
 import { renderPostBody } from '../lib/markdown';
 import { relatedPosts } from '../lib/posts';

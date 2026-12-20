@@ -1,6 +1,6 @@
 # Deploy on Vercel
 
-This site is a **server-rendered Astro 7** build using `@astrojs/vercel`. Blog posts are fetched from Strapi at request time and served through Vercel's Runtime Cache, so publishing in the CMS does not require a rebuild. Only `/about` and `/robots.txt` are prerendered.
+This site is a **server-rendered Astro 7** build using `@astrojs/vercel`. Blog posts are fetched from the Payload CMS at request time and served through Vercel's Runtime Cache, so publishing in the CMS does not require a rebuild. Only `/about` and `/robots.txt` are prerendered.
 
 Production is `www.twins-in-the-loop.com`. Preview deployments are staging: site-wide `noindex` and no sitemap.
 
@@ -36,7 +36,7 @@ Git integration: every push to a non-production branch and every pull request ge
 
 Set these in **Settings → Environment Variables**, assigning each to the matching Vercel environment.
 
-The `PUBLIC_SITE_ENV` / `SITE` / `BASE_PATH` trio is read at build time. The `STRAPI_*` variables are read at **request time** by the SSR routes, so changing one takes effect on the next request without a rebuild.
+The `PUBLIC_SITE_ENV` / `SITE` / `BASE_PATH` trio is read at build time. The CMS variables (`PAYLOAD_*`) are read at **request time** by the SSR routes, so changing one takes effect on the next request without a rebuild.
 
 ### Production
 
@@ -58,36 +58,31 @@ The `PUBLIC_SITE_ENV` / `SITE` / `BASE_PATH` trio is read at build time. The `ST
 
 Preview is always `noindex`. Keep `BASE_PATH=/` — Vercel serves the site at the hostname root.
 
-### Strapi (all environments)
+### CMS (all environments)
 
-| Name                    | Value                                   | Notes                                      |
-| ----------------------- | --------------------------------------- | ------------------------------------------ |
-| `STRAPI_URL`            | `https://<project>.strapiapp.com`       | CMS API origin                             |
-| `STRAPI_TOKEN`          | API token                               | Needs read on `twins-post` **and** `topic` |
-| `STRAPI_WEBHOOK_SECRET` | long random string                      | Must match the Strapi Admin webhook header |
-| `STRAPI_ASSETS_URL`     | `https://<project>.media.strapiapp.com` | Only if media is on a different host       |
+| Name                     | Value                             | Notes                                                                    |
+| ------------------------ | --------------------------------- | ------------------------------------------------------------------------ |
+| `PAYLOAD_URL`            | `https://payload.datum.net`       | Optional; this is the default                                            |
+| `PAYLOAD_PUBLIC_URL`     | same as `PAYLOAD_URL`             | Optional; origin for media links in HTML                                 |
+| `PAYLOAD_API_KEY`        | API key of an `api-clients` entry | Read-only. Falls back to `STRAPI_TOKEN` (same value at the switch)       |
+| `PAYLOAD_WEBHOOK_SECRET` | long random string                | Must match the CMS webhook secret. Falls back to `STRAPI_WEBHOOK_SECRET` |
+| `PAYLOAD_TIMEOUT`        | seconds                           | Optional, default 20                                                     |
 
-Mark `STRAPI_TOKEN` and `STRAPI_WEBHOOK_SECRET` as **Sensitive**. Never prefix them with `PUBLIC_` — that would inline them into client bundles.
+The Payload API key and webhook secret were created with the same values as the Strapi token and webhook secret, so an environment that still only has `STRAPI_TOKEN` and `STRAPI_WEBHOOK_SECRET` keeps working. Rename them to the `PAYLOAD_*` names when convenient; `STRAPI_URL` and `STRAPI_ASSETS_URL` are no longer read.
 
-If `STRAPI_WEBHOOK_SECRET` is missing, `/api/strapi-webhook` returns **503** and refuses every request. That is deliberate: the underlying library skips signature verification entirely when no secret is set, which would leave the cache-purge endpoint open.
+Mark the key and the secret as **Sensitive**. Never prefix them with `PUBLIC_`: that would inline them into client bundles.
+
+If no webhook secret is set, `/api/payload-webhook` and `/api/cms-cache` return **503** and refuse every request, so the cache-purge endpoints are never open.
 
 After changing a build-time variable, **Redeploy** so prerendered pages pick it up.
 
 ## Cache invalidation webhook
 
-In Strapi Admin → **Settings → Webhooks → Create new webhook**:
-
-| Field  | Value                                                                                              |
-| ------ | -------------------------------------------------------------------------------------------------- |
-| URL    | `https://www.twins-in-the-loop.com/api/strapi-webhook`                                             |
-| Header | `Authorization: Bearer <STRAPI_WEBHOOK_SECRET>`                                                    |
-| Events | `entry.publish`, `entry.unpublish`, `entry.update`, `entry.delete` on **Twins Post** and **Topic** |
-
-A successful call returns `{"ok":true,"tags":["twins-posts", ...]}`. If `tags` comes back containing the singular `twins-post` instead of `twins-posts`, the tag map in `src/lib/strapi/revalidate.ts` is out of sync with the cache keys and nothing is actually being invalidated.
+The CMS calls `https://www.twins-in-the-loop.com/api/payload-webhook` after a twins post or topic changes. It is configured on the Payload workload (`TWINS_WEBHOOK_URL`), not here. Requests are HMAC-signed; see [cms.md](./cms.md#webhook) for the contract and a hand-made test call. A successful call returns `{"ok":true,"tags":["twins-posts"]}`.
 
 ## Manual cache purge
 
-Use this when a published edit is still missing after the webhook should have run. `POST /api/strapi-cache` expires the `twins-posts` runtime-cache tag. It does not rebuild the site. The next request that misses the cache loads posts from Strapi again.
+Use this when a published edit is still missing after the webhook should have run. `POST /api/cms-cache` expires the `twins-posts` runtime-cache tag and drops the fallback copies. It does not rebuild the site. The next request that misses the cache loads posts from the CMS again.
 
 HTML already stored at the edge can stay stale for up to about 4 minutes: fresh for 60 seconds (`s-maxage`), then stale for 3 minutes (`stale-while-revalidate`) while a background request refreshes it. To check the origin without waiting, open the page with a one-off query string such as `?check=1`.
 
@@ -104,7 +99,7 @@ npm run cache:clear -- --url http://localhost:7788
 
 ### Production
 
-`--remote` is required for any host that is not localhost. Without it the script refuses to send `STRAPI_WEBHOOK_SECRET`. The value must match the Vercel environment variable, the same secret the webhook uses.
+`--remote` is required for any host that is not localhost. Without it the script refuses to send the webhook secret (`PAYLOAD_WEBHOOK_SECRET`, else `STRAPI_WEBHOOK_SECRET`). The value must match the Vercel environment variable, the same secret the webhook uses.
 
 ```bash
 npm run cache:clear -- --url https://www.twins-in-the-loop.com --remote
@@ -113,18 +108,16 @@ npm run cache:clear -- --url https://www.twins-in-the-loop.com --remote
 The same call without the script:
 
 ```bash
-curl -X POST https://www.twins-in-the-loop.com/api/strapi-cache \
-  -H "Authorization: Bearer $STRAPI_WEBHOOK_SECRET"
+curl -X POST https://www.twins-in-the-loop.com/api/cms-cache \
+  -H "Authorization: Bearer $PAYLOAD_WEBHOOK_SECRET"
 ```
 
-`X-Webhook-Secret: $STRAPI_WEBHOOK_SECRET` is also accepted.
-
-| Status | Body                                                   | Meaning                                        |
-| ------ | ------------------------------------------------------ | ---------------------------------------------- |
-| 200    | `{"ok":true,"purged":["twins-posts"]}`                 | The `twins-posts` tag was expired              |
-| 401    | `{"ok":false,"error":"Unauthorized"}`                  | Secret missing or wrong                        |
-| 503    | `{"ok":false,"error":"Webhook secret not configured"}` | `STRAPI_WEBHOOK_SECRET` is unset on the server |
-| 500    | `{"ok":false,"error":"Internal server error"}`         | The purge failed                               |
+| Status | Body                                                   | Meaning                                |
+| ------ | ------------------------------------------------------ | -------------------------------------- |
+| 200    | `{"ok":true,"purged":["twins-posts"]}`                 | The `twins-posts` tag was expired      |
+| 401    | `{"ok":false,"error":"Unauthorized"}`                  | Secret missing or wrong                |
+| 503    | `{"ok":false,"error":"Webhook secret not configured"}` | No webhook secret is set on the server |
+| 500    | `{"ok":false,"error":"Internal server error"}`         | The purge failed                       |
 
 ## Domain
 
@@ -231,9 +224,9 @@ Do not use a custom Ignored Build Step that tries to detect tags. Git Production
 3. Open `https://www.twins-in-the-loop.com` (or the production `*.vercel.app` URL).
 4. Confirm a Preview deploy from a branch: robots meta is `noindex, nofollow`, and `/sitemap.xml` returns 404.
 5. On Production, confirm pages can be indexed (unless a post sets `noindex`) and `/sitemap.xml` lists every post.
-6. Confirm posts are coming from Strapi: publish a title change in the CMS and reload without redeploying.
+6. Confirm posts are coming from the CMS: publish a title change in Payload and reload without redeploying.
 
-An empty post list with a working `/about` usually means `STRAPI_TOKEN` lacks read access to `twins-post` or `topic`. Check the function logs for `[strapi] fetchCollection(twins-posts) failed`.
+An empty post list with a working `/about` usually means the API key is wrong. Check the function logs for `[cms] GET /api/twins-posts failed`.
 
 CSS 404s or missing `/about` usually mean **Output Directory** was set instead of left empty, or **Root Directory** is not the repo root.
 

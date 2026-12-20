@@ -1,0 +1,191 @@
+---
+import {
+  GROUP_LABELS,
+  PROBE_TIMEOUT_MS,
+  type ProbeResult,
+  type TargetGroup,
+  instanceName,
+  publicOrigin,
+  reachable,
+  runProbes,
+} from '../lib/netProbe';
+import { isSiteIndexable } from '../lib/siteEnv';
+
+export const prerender = false;
+
+// Reveals egress details: never on the indexable production site.
+if (isSiteIndexable()) {
+  return new Response('Not found', { status: 404 });
+}
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+const started = new Date();
+const results = await runProbes(publicOrigin(Astro.request, Astro.url));
+const elapsed = Date.now() - started.getTime();
+
+const groups = Object.keys(GROUP_LABELS) as TargetGroup[];
+const byGroup = (group: TargetGroup): ProbeResult[] =>
+  results.filter((result) => result.group === group);
+
+const verdict = (items: ProbeResult[]) => {
+  const ok = items.filter(reachable).length;
+  if (ok === items.length) return { text: 'reachable', cls: 'ok' };
+  if (ok === 0) return { text: 'unreachable', cls: 'fail' };
+  return { text: `${ok} of ${items.length} reachable`, cls: 'mixed' };
+};
+
+const ms = (value: number) => `${value} ms`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Network diagnostics</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        margin: 2rem auto;
+        max-width: 1100px;
+        padding: 0 1rem;
+        color: #1b1b1f;
+      }
+      h1 {
+        margin-bottom: 0.25rem;
+      }
+      h2 {
+        margin-top: 2rem;
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+      }
+      .meta {
+        color: #555;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 0.5rem;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #ddd;
+        padding: 0.45rem 0.6rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f5f5f7;
+        font-weight: 600;
+      }
+      code {
+        font-size: 0.85em;
+        word-break: break-all;
+      }
+      .ok {
+        color: #11733d;
+      }
+      .fail {
+        color: #b42318;
+      }
+      .mixed {
+        color: #a15c00;
+      }
+      .badge {
+        font-size: 0.8rem;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 0.1rem 0.6rem;
+        border: 1px solid currentColor;
+      }
+      ul.tcp {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .note {
+        background: #f5f5f7;
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Network diagnostics</h1>
+    <p class="meta">
+      Instance <code>{instanceName()}</code> · run at {started.toISOString()} ·
+      {ms(elapsed)} total · timeout {ms(PROBE_TIMEOUT_MS)} per step. Reload to run
+      again.
+    </p>
+    <p class="note">
+      Every row is tested live from inside this instance: DNS lookup, a TCP
+      connection to each resolved address, then one HTTP request. Any HTTP
+      status (even 401 or 404) means the path works; a timeout or connection
+      error means it does not.
+    </p>
+
+    {
+      groups.map((group) => {
+        const items = byGroup(group);
+        if (items.length === 0) return null;
+        const v = verdict(items);
+        return (
+          <section>
+            <h2>
+              {GROUP_LABELS[group]}
+              <span class={`badge ${v.cls}`}>{v.text}</span>
+            </h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>DNS</th>
+                  <th>TCP per address</th>
+                  <th>HTTP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((r) => (
+                  <tr>
+                    <td>
+                      <strong>{r.label}</strong>
+                      <br />
+                      <code>{r.url}</code>
+                    </td>
+                    <td class={r.dns.ok ? 'ok' : 'fail'}>
+                      {r.dns.ok ? 'resolved' : r.dns.error} ({ms(r.dns.ms)})
+                    </td>
+                    <td>
+                      {r.tcp.length === 0 ? (
+                        <span class="fail">no address</span>
+                      ) : (
+                        <ul class="tcp">
+                          {r.tcp.map((t) => (
+                            <li class={t.ok ? 'ok' : 'fail'}>
+                              <code>{t.address}</code> (IPv{t.family}):{' '}
+                              {t.ok ? 'connected' : t.error} ({ms(t.ms)})
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                    <td class={r.http.ok ? 'ok' : 'fail'}>
+                      {r.http.ok ? `HTTP ${r.http.status}` : r.http.error} (
+                      {ms(r.http.ms)})
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+      })
+    }
+  </body>
+</html>

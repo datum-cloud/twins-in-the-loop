@@ -99,12 +99,12 @@ jobs:
           datumctl login --credentials "$RUNNER_TEMP/datum-sa.json"
           rm -f "$RUNNER_TEMP/datum-sa.json"
 
-      # Fail before building if the instances could not reach Strapi.
-      - name: Check the Strapi Secret exists
+      # Fail before building if the instances could not read the CMS.
+      - name: Check the CMS Secret exists
         run: |
           datumctl get secret "$SECRET_NAME" -n default --project "$DATUM_PROJECT" -o json |
-            jq -e '.data | has("STRAPI_URL") and has("STRAPI_TOKEN") and has("STRAPI_WEBHOOK_SECRET")' >/dev/null || {
-              echo "::error::Secret '$SECRET_NAME' is missing or lacks STRAPI_URL/STRAPI_TOKEN/STRAPI_WEBHOOK_SECRET in $DATUM_PROJECT"
+            jq -e '.data | (has("PAYLOAD_API_KEY") or has("STRAPI_TOKEN")) and (has("PAYLOAD_WEBHOOK_SECRET") or has("STRAPI_WEBHOOK_SECRET"))' >/dev/null || {
+              echo "::error::Secret '$SECRET_NAME' is missing or lacks an API key (PAYLOAD_API_KEY or STRAPI_TOKEN) or a webhook secret (PAYLOAD_WEBHOOK_SECRET or STRAPI_WEBHOOK_SECRET) in $DATUM_PROJECT"
               exit 1
             }
 
@@ -208,7 +208,7 @@ jobs:
               items="$(curl -s -m 20 "$URL/rss.xml" | grep -o '<item>' | wc -l)"
               echo "rss items: $items"
               [ "$items" -gt 0 ] && exit 0
-              echo "::error::/ is up but /rss.xml has no items; Strapi content did not load"
+              echo "::error::/ is up but /rss.xml has no items; CMS content did not load"
               exit 1
             fi
             sleep 15

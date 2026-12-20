@@ -6,38 +6,43 @@ import {
   isAuthorId,
   isContentType,
 } from '../types';
+import { POSTS_LIST_KEY, POSTS_TAG, postKey, postTag } from './cache';
 import {
   type CollectionRead,
-  type FetchOptions,
+  type Query,
   fetchCollection,
+  fieldsQuery,
 } from './client';
-import { strapiMediaUrl } from './media';
+import { cmsMediaUrl, cmsServerMediaUrl } from './media';
 import { resolvePublishedPost } from './resolvePost';
-import { POSTS_LIST_KEY, POSTS_TAG, postKey, postTag } from './revalidate';
 
-interface StrapiMedia {
-  url: string;
-  alternativeText?: string | null;
+/** A populated upload. Unpopulated relations arrive as bare ids. */
+interface PayloadMedia {
+  url?: string | null;
+  alt?: string | null;
   width?: number | null;
   height?: number | null;
 }
 
-interface StrapiPostRecord {
-  documentId: string;
+type Relation<T> = T | number | string | null | undefined;
+
+/** A `twins-posts` document as the REST API returns it at depth 1. */
+export interface PayloadPostRecord {
+  id: number | string;
   title: string;
   slug: string;
   description?: string | null;
   tldr?: string | null;
   author: string;
-  type: string;
+  type?: string | null;
   published: string;
   updatedAt?: string | null;
   featured?: boolean | null;
   embedUrl?: string | null;
   canonical?: string | null;
   noindex?: boolean | null;
-  cover?: StrapiMedia | null;
-  topics?: { slug: string }[] | null;
+  cover?: Relation<PayloadMedia>;
+  topics?: Relation<{ slug?: string | null }>[] | null;
   seo?: {
     metaTitle?: string | null;
     metaDescription?: string | null;
@@ -45,9 +50,10 @@ interface StrapiPostRecord {
     ogDescription?: string | null;
     ogType?: string | null;
     keywords?: unknown;
-    ogImage?: StrapiMedia | null;
+    ogImage?: Relation<PayloadMedia>;
   } | null;
-  blocks?: { __component?: string; body?: string | null }[] | null;
+  /** Markdown computed by the CMS from the Lexical body. */
+  contentMarkdown?: string | null;
 }
 
 export interface PostCover {
@@ -86,15 +92,46 @@ export interface Post {
   data: PostData;
 }
 
-const POPULATE = {
-  cover: { fields: ['url', 'alternativeText', 'width', 'height'] },
-  topics: { fields: ['slug'] },
-  seo: { populate: { ogImage: { fields: ['url'] } } },
-  blocks: { on: { 'shared.rich-text': { fields: ['body'] } } },
+const POST_FIELDS = [
+  'title',
+  'slug',
+  'description',
+  'tldr',
+  'author',
+  'type',
+  'published',
+  'updatedAt',
+  'featured',
+  'embedUrl',
+  'canonical',
+  'noindex',
+  'cover',
+  'topics',
+  'seo',
+  'contentMarkdown',
+] as const;
+
+// `url` is computed from `filename`, so both are needed.
+const MEDIA_FIELDS = ['url', 'filename', 'alt', 'width', 'height'] as const;
+
+const POST_QUERY: Query = {
+  depth: 1,
+  sort: '-published',
+  // API clients only ever see published documents; this keeps it explicit.
+  'where[_status][equals]': 'published',
+  ...fieldsQuery('select', POST_FIELDS),
+  ...fieldsQuery('populate[media]', MEDIA_FIELDS),
+  ...fieldsQuery('populate[topics]', ['slug']),
 };
 
-function toCover(media: StrapiMedia | null | undefined): PostCover | undefined {
-  const src = strapiMediaUrl(media?.url);
+function populated<T extends object>(value: Relation<T>): T | undefined {
+  return value && typeof value === 'object' ? value : undefined;
+}
+
+function toCover(relation: Relation<PayloadMedia>): PostCover | undefined {
+  const media = populated(relation);
+  // Only `<Image>` and the OG card read `src`, and both fetch it on the server.
+  const src = cmsServerMediaUrl(media?.url);
   // Astro's <Image> needs intrinsic dimensions for a remote source.
   if (!src || !media?.width || !media?.height) return undefined;
 
@@ -102,7 +139,7 @@ function toCover(media: StrapiMedia | null | undefined): PostCover | undefined {
     src,
     width: media.width,
     height: media.height,
-    alt: media.alternativeText ?? '',
+    alt: media.alt ?? '',
   };
 }
 
@@ -119,29 +156,23 @@ function toKeywords(value: unknown): string[] | undefined {
   return keywords.length > 0 ? keywords : undefined;
 }
 
-export function normalizePost(record: StrapiPostRecord): Post | null {
+export function normalizePost(record: PayloadPostRecord): Post | null {
+  const type = record.type ?? 'post';
   // `author` drives `shadow-*` classes and `type` drives icon names, so an
   // unrecognised value has no rendering. Topics are free-form by design.
-  if (!isAuthorId(record.author) || !isContentType(record.type)) {
+  if (!isAuthorId(record.author) || !isContentType(type)) {
     console.warn(
-      `[strapi] skipping post "${record.slug}": unknown author "${record.author}" or type "${record.type}"`,
+      `[cms] skipping post "${record.slug}": unknown author "${record.author}" or type "${type}"`,
     );
     return null;
   }
 
-  const body = (record.blocks ?? [])
-    .filter((block) => block.__component === 'shared.rich-text')
-    .map((block) => block.body ?? '')
-    .filter(Boolean)
-    .join('\n\n');
-
-  const ogImage = strapiMediaUrl(record.seo?.ogImage?.url);
   const ogType: OgType =
     record.seo?.ogType === 'website' ? 'website' : 'article';
 
   return {
     id: record.slug,
-    body,
+    body: record.contentMarkdown ?? '',
     data: {
       title: record.title,
       description: record.description ?? undefined,
@@ -149,43 +180,41 @@ export function normalizePost(record: StrapiPostRecord): Post | null {
       published: new Date(record.published),
       updated: record.updatedAt ? new Date(record.updatedAt) : undefined,
       author: record.author,
-      type: record.type,
-      topics: (record.topics ?? []).map((t) => t.slug).filter(Boolean),
+      type,
+      topics: (record.topics ?? []).flatMap((topic) => {
+        const slug = populated(topic)?.slug;
+        return slug ? [slug] : [];
+      }),
       cover: toCover(record.cover),
       featured: record.featured ?? false,
-      embedUrl: record.embedUrl ?? undefined,
-      canonical: record.canonical ?? undefined,
+      embedUrl: optionalText(record.embedUrl),
+      canonical: optionalText(record.canonical),
       noindex: record.noindex ?? false,
       metaTitle: optionalText(record.seo?.metaTitle),
       metaDescription: optionalText(record.seo?.metaDescription),
       keywords: toKeywords(record.seo?.keywords),
       og: {
-        title: record.seo?.ogTitle ?? undefined,
-        description: record.seo?.ogDescription ?? undefined,
-        image: ogImage,
+        title: optionalText(record.seo?.ogTitle),
+        description: optionalText(record.seo?.ogDescription),
+        image: cmsMediaUrl(populated(record.seo?.ogImage)?.url),
         type: ogType,
       },
     },
   };
 }
 
-function normalizeAll(records: StrapiPostRecord[]): Post[] {
+function normalizeAll(records: PayloadPostRecord[]): Post[] {
   return records
     .map(normalizePost)
     .filter((post): post is Post => post !== null)
     .sort((a, b) => b.data.published.getTime() - a.data.published.getTime());
 }
 
-const listOptions: FetchOptions = {
-  sort: ['published:desc'],
-  populate: POPULATE,
-};
-
 export async function getPublishedPosts(): Promise<Post[]> {
   return fetchPosts();
 }
 
-/** Cached list first. A slug the list does not know is loaded from Strapi. */
+/** Cached list first. A slug the list does not know is loaded from the CMS. */
 export async function getPublishedPost(
   slug: string,
 ): Promise<{ post: Post | null; posts: Post[] }> {
@@ -196,7 +225,7 @@ export async function getPublishedPost(
       const records = await loadPublishedPostRecords('origin');
       if (records === null) return null;
       console.info(
-        `[strapi] refreshed post list after slug "${slug}" missed the cache`,
+        `[cms] refreshed post list after slug "${slug}" missed the cache`,
       );
       return normalizeAll(records);
     },
@@ -205,14 +234,11 @@ export async function getPublishedPost(
 
 export async function loadPublishedPostRecords(
   read: CollectionRead = 'cache',
-): Promise<StrapiPostRecord[] | null> {
-  return fetchCollection<StrapiPostRecord>(
+): Promise<PayloadPostRecord[] | null> {
+  return fetchCollection<PayloadPostRecord>(
     'twins-posts',
-    listOptions,
-    {
-      key: POSTS_LIST_KEY,
-      tags: [POSTS_TAG],
-    },
+    POST_QUERY,
+    { key: POSTS_LIST_KEY, tags: [POSTS_TAG] },
     read,
   );
 }
@@ -225,9 +251,9 @@ export async function fetchPostBySlug(
   slug: string,
   read: CollectionRead = 'cache',
 ): Promise<Post | null> {
-  const records = await fetchCollection<StrapiPostRecord>(
+  const records = await fetchCollection<PayloadPostRecord>(
     'twins-posts',
-    { filters: { slug: { $eq: slug } }, populate: POPULATE },
+    { ...POST_QUERY, 'where[slug][equals]': slug },
     { key: postKey(slug), tags: [POSTS_TAG, postTag(slug)] },
     read,
   );

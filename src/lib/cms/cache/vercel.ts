@@ -1,18 +1,17 @@
-import type {
-  CacheDriver,
-  CacheSetOptions,
-} from '@datum-cloud/strapi-revalidate';
 import { type RuntimeCache, getCache } from '@vercel/functions';
 
+import type { CacheDriver, CacheSetOptions } from './types';
+
 /**
- * Adapts Vercel's Runtime Cache to strapi-revalidate's `CacheDriver`.
+ * Vercel Runtime Cache as a `CacheDriver`.
  *
  * Runtime Cache is a per-region KV shared across concurrent function instances
  * and persistent across deploys, unlike a `/tmp` file cache which is private to
- * one instance and reset on every cold start.
+ * one instance and reset on every cold start. Outside Vercel (local dev, the
+ * Datum Compute container) `getCache` falls back to an in-memory store.
  *
- * It has no bulk-enumeration or flush primitive, so `keys()`/`clear()` are
- * no-ops — invalidation here is always by tag, via the Strapi webhook.
+ * It has no bulk flush, so `clear()` is a no-op: invalidation is always by tag,
+ * via the Payload webhook.
  */
 export class VercelRuntimeCacheDriver implements CacheDriver {
   private readonly cache: RuntimeCache;
@@ -42,8 +41,4 @@ export class VercelRuntimeCacheDriver implements CacheDriver {
   }
 
   async clear(): Promise<void> {}
-
-  async keys(): Promise<string[]> {
-    return [];
-  }
 }

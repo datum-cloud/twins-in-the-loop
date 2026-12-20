@@ -44,23 +44,13 @@ PUBLIC_SITE_ENV=staging SITE=https://www.twins-in-the-loop.com BASE_PATH=/ npm r
 
 Or copy `.env.example` to `.env`. [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs a production-shaped check; [`.github/workflows/deploy-vercel.yml`](./.github/workflows/deploy-vercel.yml) ships production on a release tag. Staging is a Vercel Preview URL — see [docs/vercel.md](./docs/vercel.md).
 
-The `STRAPI_*` variables are read at request time, not build time. A build succeeds without them.
+The CMS variables (`PAYLOAD_*`) are read at request time, not build time. A build succeeds without them.
 
-## Strapi cache webhook
+## CMS
 
-Publishing in Strapi does not rebuild the site. Register a webhook so the runtime cache is purged. The next request fills it from Strapi.
+Blog posts and topics come from the Payload CMS at `https://payload.datum.net` (read with a read-only API key). Publishing does not rebuild the site: the CMS sends a signed webhook to `/api/payload-webhook`, which purges the runtime cache, and the next request refills it. Details: [docs/cms.md](./docs/cms.md).
 
-In Strapi Admin → **Settings → Webhooks → Create new webhook**:
-
-| Field  | Value                                                                                              |
-| ------ | -------------------------------------------------------------------------------------------------- |
-| URL    | `https://www.twins-in-the-loop.com/api/strapi-webhook`                                             |
-| Header | `Authorization: Bearer <STRAPI_WEBHOOK_SECRET>`                                                    |
-| Events | `entry.publish`, `entry.unpublish`, `entry.update`, `entry.delete` on **Twins Post** and **Topic** |
-
-The secret must match `STRAPI_WEBHOOK_SECRET` on Vercel (and in `.env` locally). A successful call returns `{"ok":true,"tags":["twins-posts", ...]}` — the tag must be the plural `twins-posts`. If the secret is unset, the endpoint returns **503**.
-
-Strapi Cloud cannot reach `localhost`. To drop the runtime cache by hand, with `npm run dev` already running for a local purge:
+To drop the runtime cache by hand (with `npm run dev` already running for a local purge):
 
 ```bash
 npm run cache:clear
@@ -78,7 +68,7 @@ npm run test
 npm run build
 ```
 
-Blog posts come from Strapi — see [docs/strapi.md](./docs/strapi.md). Other page copy lives in `src/content` and should be edited there, not in Astro layouts. (`src/content/posts/` is kept as reference only; no route reads it.)
+Blog posts come from the Payload CMS; see [docs/cms.md](./docs/cms.md). Other page copy lives in `src/content` and should be edited there, not in Astro layouts. (`src/content/posts/` is kept as reference only; no route reads it.)
 
 See [docs/](./docs/README.md) for how to add posts, change About/authors/footer copy, update SEO, and [deploy production on Vercel](./docs/vercel.md).
 
