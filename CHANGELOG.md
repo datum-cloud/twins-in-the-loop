@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.12.3](https://github.com/datum-cloud/twins-in-the-loop/compare/v1.12.2...v1.12.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** Regenerate package-lock.json ([c0139b8](https://github.com/datum-cloud/twins-in-the-loop/commit/c0139b8a679560e8439ccea4d820bb82e8e1e480))
+* Move cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([0183e16](https://github.com/datum-cloud/twins-in-the-loop/commit/0183e1607b744d1690059528c25e66afc5fc6327))
+* Move cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([#132](https://github.com/datum-cloud/twins-in-the-loop/issues/132)) ([7742e5d](https://github.com/datum-cloud/twins-in-the-loop/commit/7742e5dfc8d829798adabd5911134c575dc1a699))
+* Move the Datum Compute site image to Debian 13 ([#101](https://github.com/datum-cloud/twins-in-the-loop/issues/101)) ([93a47ee](https://github.com/datum-cloud/twins-in-the-loop/commit/93a47ee8b26b8df515807a315f10ad0c043ac487))
+* move the site image to Debian 13 ([3ee4f87](https://github.com/datum-cloud/twins-in-the-loop/commit/3ee4f873ddd53b8d67129fc11cc084b7f576393c))
+* Move the tar lock entry to 8.1.12 ([52241e8](https://github.com/datum-cloud/twins-in-the-loop/commit/52241e885221cd7ce922ba9c10ff30c7b3c06f50))
+* override tar to 8.1.0 ([8c39c5a](https://github.com/datum-cloud/twins-in-the-loop/commit/8c39c5aaab39aa6ec8ded59c5d2fbe330bd0be45))
+* override tar to 8.1.0 ([#133](https://github.com/datum-cloud/twins-in-the-loop/issues/133)) ([c027c4c](https://github.com/datum-cloud/twins-in-the-loop/commit/c027c4c540c15d415d333a78be0488a400f071fd))
+* patch domutils and parse5 advisories ([d61ec86](https://github.com/datum-cloud/twins-in-the-loop/commit/d61ec869e81391399b9506f5ad37845b74153d9c))
+* Patch high severity parse5 and domutils advisories ([#145](https://github.com/datum-cloud/twins-in-the-loop/issues/145)) ([df923af](https://github.com/datum-cloud/twins-in-the-loop/commit/df923af0713d96b1a7874b698beaac5d38c6a299))
+* Patch XML parser and glob advisories ([b8ca8d6](https://github.com/datum-cloud/twins-in-the-loop/commit/b8ca8d6f51990e0da84c353dbdfc1f749a41dfdb))
+* Patch XML parser and glob advisories in the site ([#146](https://github.com/datum-cloud/twins-in-the-loop/issues/146)) ([cbb2fe1](https://github.com/datum-cloud/twins-in-the-loop/commit/cbb2fe1123a28e121bf6c53ed4c2eb9a1041b144))
+* style article blockquotes ([9084816](https://github.com/datum-cloud/twins-in-the-loop/commit/90848167d49d6af484bcb2602bc24a89def03e21))
+* style article blockquotes ([#138](https://github.com/datum-cloud/twins-in-the-loop/issues/138)) ([23f9fd6](https://github.com/datum-cloud/twins-in-the-loop/commit/23f9fd665ec873be93a9926a5d600f9111cc7a6a))
+* Use older releases of the glob matcher ([38667d1](https://github.com/datum-cloud/twins-in-the-loop/commit/38667d134e3dd69b9ca8b22622ea98d14ca747e7))
+
+
+### Styles
+
+* Rewrap the deploy workflow's header comment ([b193323](https://github.com/datum-cloud/twins-in-the-loop/commit/b193323e88ee3c567ecdc6be12cf1bfeeb88927e))
+
 ## [1.12.2](https://github.com/datum-cloud/twins-in-the-loop/compare/v1.12.1...v1.12.2) (2026-10-22)
 
 
